@@ -41,6 +41,11 @@ Optional:
     - identity (block):
         - identity_ids (optional)
         - type (required)
+    - timeouts (block):
+        - create (optional)
+        - delete (optional)
+        - read (optional)
+        - update (optional)
 EOT
 
   type = map(object({
@@ -87,6 +92,12 @@ EOT
       identity_ids = optional(set(string))
       type         = string
     }))
+    timeouts = optional(object({
+      create = optional(string)
+      delete = optional(string)
+      read   = optional(string)
+      update = optional(string)
+    }))
   }))
   validation {
     condition = alltrue([
@@ -96,5 +107,206 @@ EOT
     ])
     error_message = "Each criteria list must contain at least 1 items"
   }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_scheduled_query_rules_alert_v2s : (
+        length(v.name) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_scheduled_query_rules_alert_v2s : (
+        length(v.resource_group_name) <= 90
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: invalid when len(value) > 90]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_scheduled_query_rules_alert_v2s : (
+        !endswith(v.resource_group_name, ".")
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must not end with \".\"]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_scheduled_query_rules_alert_v2s : (
+        length(v.resource_group_name) != 0
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: invalid when len(value) == 0]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_scheduled_query_rules_alert_v2s : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_scheduled_query_rules_alert_v2s : (
+        alltrue([for item in v.criteria : (length(item.query) > 0)])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_scheduled_query_rules_alert_v2s : (
+        alltrue([for item in v.criteria : (contains(["Equal", "GreaterThan", "GreaterThanOrEqual", "LessThan", "LessThanOrEqual"], item.operator))])
+      )
+    ])
+    error_message = "must be one of: Equal, GreaterThan, GreaterThanOrEqual, LessThan, LessThanOrEqual"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_scheduled_query_rules_alert_v2s : (
+        alltrue([for item in v.criteria : (contains(["Average", "Count", "Maximum", "Minimum", "Total"], item.time_aggregation_method))])
+      )
+    ])
+    error_message = "must be one of: Average, Count, Maximum, Minimum, Total"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_scheduled_query_rules_alert_v2s : (
+        alltrue([for item in v.criteria : (item.dimension == null || alltrue([for item in item.dimension : (length(item.name) > 0)]))])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_scheduled_query_rules_alert_v2s : (
+        alltrue([for item in v.criteria : (item.dimension == null || alltrue([for item in item.dimension : (contains(["Exclude", "Include"], item.operator))]))])
+      )
+    ])
+    error_message = "must be one of: Exclude, Include"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_scheduled_query_rules_alert_v2s : (
+        alltrue([for item in v.criteria : (item.dimension == null || alltrue([for item in item.dimension : (alltrue([for x in item.values : length(x) > 0]))]))])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_scheduled_query_rules_alert_v2s : (
+        alltrue([for item in v.criteria : (item.failing_periods == null || (item.failing_periods.minimum_failing_periods_to_trigger_alert >= 1 && item.failing_periods.minimum_failing_periods_to_trigger_alert <= 6))])
+      )
+    ])
+    error_message = "must be between 1 and 6"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_scheduled_query_rules_alert_v2s : (
+        alltrue([for item in v.criteria : (item.failing_periods == null || (item.failing_periods.number_of_evaluation_periods >= 1 && item.failing_periods.number_of_evaluation_periods <= 6))])
+      )
+    ])
+    error_message = "must be between 1 and 6"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_scheduled_query_rules_alert_v2s : (
+        alltrue([for item in v.criteria : (item.metric_measure_column == null || (length(item.metric_measure_column) > 0))])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_scheduled_query_rules_alert_v2s : (
+        alltrue([for item in v.criteria : (item.resource_id_column == null || (length(item.resource_id_column) > 0))])
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_scheduled_query_rules_alert_v2s : (
+        contains(["PT1M", "PT5M", "PT10M", "PT15M", "PT30M", "PT45M", "PT1H", "PT2H", "PT3H", "PT4H", "PT5H", "PT6H", "P1D"], v.evaluation_frequency)
+      )
+    ])
+    error_message = "must be one of: PT1M, PT5M, PT10M, PT15M, PT30M, PT45M, PT1H, PT2H, PT3H, PT4H, PT5H, PT6H, P1D"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_scheduled_query_rules_alert_v2s : (
+        v.severity >= 0 && v.severity <= 4
+      )
+    ])
+    error_message = "must be between 0 and 4"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_scheduled_query_rules_alert_v2s : (
+        contains(["PT1M", "PT5M", "PT10M", "PT15M", "PT30M", "PT45M", "PT1H", "PT2H", "PT3H", "PT4H", "PT5H", "PT6H", "P1D", "P2D"], v.window_duration)
+      )
+    ])
+    error_message = "must be one of: PT1M, PT5M, PT10M, PT15M, PT30M, PT45M, PT1H, PT2H, PT3H, PT4H, PT5H, PT6H, P1D, P2D"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_scheduled_query_rules_alert_v2s : (
+        v.action == null || (v.action.email_subject == null || (length(v.action.email_subject) > 0))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_scheduled_query_rules_alert_v2s : (
+        v.display_name == null || (length(v.display_name) > 0)
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_scheduled_query_rules_alert_v2s : (
+        v.mute_actions_after_alert_duration == null || (contains(["PT5M", "PT10M", "PT15M", "PT30M", "PT45M", "PT1H", "PT2H", "PT3H", "PT4H", "PT5H", "PT6H", "P1D", "P2D"], v.mute_actions_after_alert_duration))
+      )
+    ])
+    error_message = "must be one of: PT5M, PT10M, PT15M, PT30M, PT45M, PT1H, PT2H, PT3H, PT4H, PT5H, PT6H, P1D, P2D"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_scheduled_query_rules_alert_v2s : (
+        v.query_time_range_override == null || (contains(["PT5M", "PT10M", "PT15M", "PT20M", "PT30M", "PT45M", "PT1H", "PT2H", "PT3H", "PT4H", "PT5H", "PT6H", "P1D", "P2D"], v.query_time_range_override))
+      )
+    ])
+    error_message = "must be one of: PT5M, PT10M, PT15M, PT20M, PT30M, PT45M, PT1H, PT2H, PT3H, PT4H, PT5H, PT6H, P1D, P2D"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_scheduled_query_rules_alert_v2s : (
+        v.identity == null || (contains(["UserAssigned", "SystemAssigned"], v.identity.type))
+      )
+    ])
+    error_message = "must be one of: UserAssigned, SystemAssigned"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_scheduled_query_rules_alert_v2s : (
+        v.tags == null || (length(v.tags) <= 50)
+      )
+    ])
+    error_message = "[from tags.Validate: invalid when len(value) > 50]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_scheduled_query_rules_alert_v2s : (
+        v.target_resource_types == null || (alltrue([for x in v.target_resource_types : length(x) > 0]))
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  # Note: 10 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 

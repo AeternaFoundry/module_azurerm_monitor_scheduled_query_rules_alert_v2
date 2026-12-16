@@ -56,15 +56,15 @@ EOT
     scopes                            = list(string)
     severity                          = number
     window_duration                   = string
-    tags                              = optional(map(string))
-    skip_query_validation             = optional(bool)
-    query_time_range_override         = optional(string)
-    mute_actions_after_alert_duration = optional(string)
+    auto_mitigation_enabled           = optional(bool)
     description                       = optional(string)
     display_name                      = optional(string)
-    target_resource_types             = optional(list(string))
-    auto_mitigation_enabled           = optional(bool)
     enabled                           = optional(bool)
+    mute_actions_after_alert_duration = optional(string)
+    query_time_range_override         = optional(string)
+    skip_query_validation             = optional(bool)
+    tags                              = optional(map(string))
+    target_resource_types             = optional(list(string))
     workspace_alerts_storage_enabled  = optional(bool)
     criteria = list(object({
       dimension = optional(list(object({
@@ -150,6 +150,14 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.monitor_scheduled_query_rules_alert_v2s : (
+        length(trimspace(v.location)) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_scheduled_query_rules_alert_v2s : (
         alltrue([for item in v.criteria : (length(item.query) > 0)])
       )
     ])
@@ -161,7 +169,7 @@ EOT
         alltrue([for item in v.criteria : (contains(["Equal", "GreaterThan", "GreaterThanOrEqual", "LessThan", "LessThanOrEqual"], item.operator))])
       )
     ])
-    error_message = "must be one of: Equal, GreaterThan, GreaterThanOrEqual, LessThan, LessThanOrEqual"
+    error_message = "must be one of: \"Equal\", \"GreaterThan\", \"GreaterThanOrEqual\", \"LessThan\", \"LessThanOrEqual\""
   }
   validation {
     condition = alltrue([
@@ -169,7 +177,7 @@ EOT
         alltrue([for item in v.criteria : (contains(["Average", "Count", "Maximum", "Minimum", "Total"], item.time_aggregation_method))])
       )
     ])
-    error_message = "must be one of: Average, Count, Maximum, Minimum, Total"
+    error_message = "must be one of: \"Average\", \"Count\", \"Maximum\", \"Minimum\", \"Total\""
   }
   validation {
     condition = alltrue([
@@ -185,7 +193,7 @@ EOT
         alltrue([for item in v.criteria : (item.dimension == null || alltrue([for item in item.dimension : (contains(["Exclude", "Include"], item.operator))]))])
       )
     ])
-    error_message = "must be one of: Exclude, Include"
+    error_message = "must be one of: \"Exclude\", \"Include\""
   }
   validation {
     condition = alltrue([
@@ -233,7 +241,15 @@ EOT
         contains(["PT1M", "PT5M", "PT10M", "PT15M", "PT30M", "PT45M", "PT1H", "PT2H", "PT3H", "PT4H", "PT5H", "PT6H", "P1D"], v.evaluation_frequency)
       )
     ])
-    error_message = "must be one of: PT1M, PT5M, PT10M, PT15M, PT30M, PT45M, PT1H, PT2H, PT3H, PT4H, PT5H, PT6H, P1D"
+    error_message = "must be one of: \"PT1M\", \"PT5M\", \"PT10M\", \"PT15M\", \"PT30M\", \"PT45M\", \"PT1H\", \"PT2H\", \"PT3H\", \"PT4H\", \"PT5H\", \"PT6H\", \"P1D\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_scheduled_query_rules_alert_v2s : (
+        alltrue([for x in v.scopes : can(regex("^(/[^/]+/[^/]+)+$", x))])
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -249,7 +265,15 @@ EOT
         contains(["PT1M", "PT5M", "PT10M", "PT15M", "PT30M", "PT45M", "PT1H", "PT2H", "PT3H", "PT4H", "PT5H", "PT6H", "P1D", "P2D"], v.window_duration)
       )
     ])
-    error_message = "must be one of: PT1M, PT5M, PT10M, PT15M, PT30M, PT45M, PT1H, PT2H, PT3H, PT4H, PT5H, PT6H, P1D, P2D"
+    error_message = "must be one of: \"PT1M\", \"PT5M\", \"PT10M\", \"PT15M\", \"PT30M\", \"PT45M\", \"PT1H\", \"PT2H\", \"PT3H\", \"PT4H\", \"PT5H\", \"PT6H\", \"P1D\", \"P2D\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_scheduled_query_rules_alert_v2s : (
+        v.action == null || (v.action.action_groups == null || (alltrue([for x in v.action.action_groups : can(regex("^(/[^/]+/[^/]+)+$", x))])))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -273,7 +297,7 @@ EOT
         v.mute_actions_after_alert_duration == null || (contains(["PT5M", "PT10M", "PT15M", "PT30M", "PT45M", "PT1H", "PT2H", "PT3H", "PT4H", "PT5H", "PT6H", "P1D", "P2D"], v.mute_actions_after_alert_duration))
       )
     ])
-    error_message = "must be one of: PT5M, PT10M, PT15M, PT30M, PT45M, PT1H, PT2H, PT3H, PT4H, PT5H, PT6H, P1D, P2D"
+    error_message = "must be one of: \"PT5M\", \"PT10M\", \"PT15M\", \"PT30M\", \"PT45M\", \"PT1H\", \"PT2H\", \"PT3H\", \"PT4H\", \"PT5H\", \"PT6H\", \"P1D\", \"P2D\""
   }
   validation {
     condition = alltrue([
@@ -281,7 +305,7 @@ EOT
         v.query_time_range_override == null || (contains(["PT5M", "PT10M", "PT15M", "PT20M", "PT30M", "PT45M", "PT1H", "PT2H", "PT3H", "PT4H", "PT5H", "PT6H", "P1D", "P2D"], v.query_time_range_override))
       )
     ])
-    error_message = "must be one of: PT5M, PT10M, PT15M, PT20M, PT30M, PT45M, PT1H, PT2H, PT3H, PT4H, PT5H, PT6H, P1D, P2D"
+    error_message = "must be one of: \"PT5M\", \"PT10M\", \"PT15M\", \"PT20M\", \"PT30M\", \"PT45M\", \"PT1H\", \"PT2H\", \"PT3H\", \"PT4H\", \"PT5H\", \"PT6H\", \"P1D\", \"P2D\""
   }
   validation {
     condition = alltrue([
@@ -289,7 +313,15 @@ EOT
         v.identity == null || (contains(["UserAssigned", "SystemAssigned"], v.identity.type))
       )
     ])
-    error_message = "must be one of: UserAssigned, SystemAssigned"
+    error_message = "must be one of: \"UserAssigned\", \"SystemAssigned\""
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_scheduled_query_rules_alert_v2s : (
+        v.identity == null || (v.identity.identity_ids == null || (alltrue([for x in v.identity.identity_ids : can(regex("^(/[^/]+/[^/]+)+$", x))])))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
   }
   validation {
     condition = alltrue([
@@ -307,6 +339,6 @@ EOT
     ])
     error_message = "must not be empty"
   }
-  # Note: 10 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 3 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
